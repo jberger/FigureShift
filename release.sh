@@ -6,7 +6,7 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-release.sh — cut a FigureShift release (mac + windows installers via CI).
+release.sh — cut a FigureShift release (mac + windows + linux installers via CI).
 
 Usage:
   ./release.sh vX.Y.Z [--watch]         release an explicit version
@@ -147,7 +147,7 @@ if [[ "$WATCH" != 1 ]]; then
   cat <<EOF
 
 Release $VERSION pushed.
-  - CI is building mac (arm64 + x64) and windows installers (Actions: release)
+  - CI is building mac (arm64 + x64), windows, and linux x64 installers (Actions: release)
   - they'll attach to the GitHub Release for $VERSION when green
 
 EOF
