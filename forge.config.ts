@@ -86,8 +86,13 @@ const config: ForgeConfig = {
     // keyring backend is present. `depends`/`requires` are merged into the
     // maker defaults (unique union), not replacing them. Package names differ:
     // Debian = libsecret-1-0, Fedora/RPM = libsecret.
-    new MakerRpm({ options: { requires: ['libsecret'] } }),
-    new MakerDeb({ options: { depends: ['libsecret-1-0'] } }),
+    //
+    // `bin` must match the packaged executable name. @electron/packager names the
+    // Linux binary after productName ("FigureShift"), but the deb/rpm makers
+    // default to the lowercase package `name` ("figureshift") and then fail with
+    // "could not find the Electron app binary". Point them at the real name.
+    new MakerRpm({ options: { requires: ['libsecret'], bin: 'FigureShift' } }),
+    new MakerDeb({ options: { depends: ['libsecret-1-0'], bin: 'FigureShift' } }),
   ],
   plugins: [
     new VitePlugin({
