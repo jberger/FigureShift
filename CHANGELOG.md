@@ -4,6 +4,8 @@ All notable changes to FigureShift, newest first.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-07-03
+
 - "Check for new photos" now confirms with "Up to date — no new photos." when nothing changed, so the button no longer feels unresponsive.
 - Linux builds: install FigureShift on Ubuntu/Debian (`.deb`) or Fedora/RHEL (`.rpm`), x64. "Remember me" uses your system keyring where available.
 
