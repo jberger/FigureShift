@@ -105,8 +105,9 @@ it for non-technical users, e.g. "your system keyring on Linux." No logic change
 ### 4. Release notes + docs
 
 - `release.yml` release `body`: add a **Linux** section — install the `.deb` via
-  the Software Center (double-click) or `sudo apt install ./FigureShift*.deb`;
-  the `.rpm` via `sudo dnf install ./FigureShift*.rpm`.
+  the Software Center (double-click) or `sudo apt install ./figureshift_*.deb`;
+  the `.rpm` via `sudo dnf install ./figureshift-*.rpm`. (The maker output files
+  are lowercase `figureshift`, which matters on case-sensitive filesystems.)
 - `release.sh`: update help/summary text that currently says "mac + windows"
   to include Linux.
 - `CHANGELOG.md` `[Unreleased]`: one user-facing entry (Linux builds now

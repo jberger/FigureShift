@@ -148,7 +148,7 @@ Append a Linux paragraph directly after it (inside the same block scalar, same i
 ```yaml
             **Windows** — SmartScreen may warn on the installer; click **More info → Run anyway**.
 
-            **Linux** (x64) — install the **.deb** on Ubuntu/Debian by double-clicking it (Software Center) or with `sudo apt install ./FigureShift*.deb`; install the **.rpm** on Fedora/RHEL with `sudo dnf install ./FigureShift*.rpm`.
+            **Linux** (x64) — install the **.deb** on Ubuntu/Debian by double-clicking it (Software Center) or with `sudo apt install ./figureshift_*.deb`; install the **.rpm** on Fedora/RHEL with `sudo dnf install ./figureshift-*.rpm`. (The package files are lowercase `figureshift`.)
 ```
 
 - [ ] **Step 4: Verify the workflow YAML still parses**
