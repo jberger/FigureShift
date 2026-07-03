@@ -81,8 +81,13 @@ const config: ForgeConfig = {
     new MakerSquirrel({}),
     new MakerZIP({}, ['darwin']),
     new MakerDMG({}, ['darwin']),
-    new MakerRpm({}),
-    new MakerDeb({}),
+    // Linux "remember me" uses Electron safeStorage -> Secret Service (GNOME
+    // Keyring / KWallet) via libsecret. Declare it as a hard dependency so the
+    // keyring backend is present. `depends`/`requires` are merged into the
+    // maker defaults (unique union), not replacing them. Package names differ:
+    // Debian = libsecret-1-0, Fedora/RPM = libsecret.
+    new MakerRpm({ options: { requires: ['libsecret'] } }),
+    new MakerDeb({ options: { depends: ['libsecret-1-0'] } }),
   ],
   plugins: [
     new VitePlugin({
