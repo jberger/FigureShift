@@ -33,6 +33,8 @@ jobs:
             artifact: figureshift-mac-x64
           - os: windows-latest # x64
             artifact: figureshift-win-x64
+          - os: ubuntu-latest # x64 Linux (.deb + .rpm)
+            artifact: figureshift-linux-x64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -41,6 +43,9 @@ jobs:
           node-version: 24.15.0
           cache: npm
       - run: npm ci
+      # ubuntu-latest has dpkg/fakeroot (.deb) but not rpmbuild (.rpm).
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
       # Each runner builds its native arch (no cross-compile), so sharp's native closure stays correct.
       - run: npm run make
       - uses: actions/upload-artifact@v4
@@ -70,3 +75,5 @@ jobs:
             - run `xattr -dr com.apple.quarantine /path/to/FigureShift.app`
 
             **Windows** — SmartScreen may warn on the installer; click **More info → Run anyway**.
+
+            **Linux** (x64) — install the **.deb** on Ubuntu/Debian by double-clicking it (Software Center) or with `sudo apt install ./FigureShift*.deb`; install the **.rpm** on Fedora/RHEL with `sudo dnf install ./FigureShift*.rpm`.
