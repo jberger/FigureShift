@@ -18,8 +18,9 @@ const STEPS: { title: string; body: ReactNode }[] = [
         <br />
         <br />
         Your password is stored only on this computer, in its secure credential store (
-        <strong>Keychain</strong> on macOS, <strong>Credential Manager</strong> on Windows). It is never
-        sent anywhere except to log in to the Typewriter Database.
+        <strong>Keychain</strong> on macOS, <strong>Credential Manager</strong> on Windows, your{' '}
+        <strong>system keyring</strong> on Linux). It is never sent anywhere except to log in to the
+        Typewriter Database.
       </>
     ),
   },

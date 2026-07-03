@@ -161,8 +161,8 @@ export function App() {
           {status && <p className={`status${status === 'Logging in…' ? '' : ' error'}`}>{status}</p>}
           <p className="hint">
             Your password is stored only on this computer, in its secure credential store (Keychain on
-            macOS, Credential Manager on Windows) — never shared except to log in to the Typewriter
-            Database.
+            macOS, Credential Manager on Windows, your system keyring on Linux) — never shared except to
+            log in to the Typewriter Database.
           </p>
           {helpLink}
         </div>
