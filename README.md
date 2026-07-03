@@ -25,12 +25,13 @@ Built for collectors with big backlogs — nothing technical required.
 ## Download
 
 Grab the latest build from the [**Releases page**](https://github.com/jberger/FigureShift/releases) —
-macOS (Apple Silicon or Intel) and Windows.
+macOS (Apple Silicon or Intel), Windows, and Linux (x64 `.deb`/`.rpm`, since v0.6.0).
 
 These are early **beta** builds, and they're **unsigned**, so on first launch:
 
 - **macOS** — it's unsigned, so macOS blocks it the first time. Open **System Settings → Privacy & Security** and click **Open Anyway**, or run `xattr -dr com.apple.quarantine /path/to/FigureShift.app`.
 - **Windows** — if SmartScreen warns, click **More info → Run anyway**.
+- **Linux** — install the `.deb` (Ubuntu/Debian) or `.rpm` (Fedora/RHEL): double-click it in your software center, or run `sudo apt install ./figureshift_*.deb` / `sudo dnf install ./figureshift-*.rpm`.
 
 (Each release lists the exact steps.)
 
