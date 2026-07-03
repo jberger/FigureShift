@@ -41,4 +41,12 @@ describe('keyringIsTrustworthy', () => {
   it('on Linux refuses the pre-ready "unknown" backend', () => {
     expect(keyringIsTrustworthy('linux', true, 'unknown')).toBe(false);
   });
+
+  it('on Linux fails safe: refuses any unrecognized backend rather than trusting it', () => {
+    // A hypothetical future backend name (e.g. a new KWallet major) is refused
+    // until explicitly added to the allowlist — never trusted by prefix/guesswork.
+    expect(keyringIsTrustworthy('linux', true, 'kwallet7')).toBe(false);
+    expect(keyringIsTrustworthy('linux', true, 'kwallet_basic')).toBe(false);
+    expect(keyringIsTrustworthy('linux', true, 'something_new')).toBe(false);
+  });
 });

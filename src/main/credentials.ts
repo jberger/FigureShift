@@ -5,10 +5,16 @@ import path from 'node:path';
 const credFile = () => path.join(app.getPath('userData'), 'twdb-cred.bin');
 const userFile = () => path.join(app.getPath('userData'), 'twdb-user.txt');
 
-// Only a real OS keyring may persist a password. On Linux, Electron safeStorage
-// can fall back to a "basic_text" backend that encrypts with a hardcoded, public
-// key — trivially reversible — so we refuse it (and the pre-ready "unknown")
-// outright, independently of isEncryptionAvailable()'s version-specific behavior.
+// The exact set of Linux safeStorage backends we trust to persist a password:
+// real OS keyrings only. Electron's getSelectedStorageBackend() returns a fixed
+// enum; anything not on this list (notably "basic_text" — hardcoded-key, publicly
+// reversible — and the pre-ready "unknown") is refused. Fail safe: an unrecognized
+// backend (e.g. a future "kwallet7") is rejected rather than trusted, so we never
+// store a password under encryption we can't vouch for.
+const TRUSTED_LINUX_BACKENDS = new Set(['gnome_libsecret', 'kwallet', 'kwallet5', 'kwallet6']);
+
+// Only a real OS keyring may persist a password. Guards independently of
+// isEncryptionAvailable()'s version-specific behavior for the weak backend.
 export function keyringIsTrustworthy(
   platform: NodeJS.Platform,
   isAvailable: boolean,
@@ -16,7 +22,7 @@ export function keyringIsTrustworthy(
 ): boolean {
   if (!isAvailable) return false;
   if (platform === 'linux') {
-    return backend === 'gnome_libsecret' || backend.startsWith('kwallet');
+    return TRUSTED_LINUX_BACKENDS.has(backend);
   }
   return true;
 }
