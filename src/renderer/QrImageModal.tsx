@@ -143,91 +143,96 @@ export function QrImageModal({
       <div
         className="modal"
         onClick={(e) => e.stopPropagation()}
-        style={{ width: 'min(94vw, 860px)', maxWidth: 'none', maxHeight: 'calc(100vh - 48px)', overflow: 'auto' }}
+        style={{ width: 'min(94vw, 900px)', maxWidth: 'none', maxHeight: 'calc(100vh - 48px)', overflow: 'auto' }}
       >
         <h3>Create QR Image</h3>
 
-        {/* Preview on top, full width and centered — gives wide/landscape formats room. */}
-        <div
-          style={{
-            background: '#fff',
-            padding: 12,
-            borderRadius: 8,
-            display: 'flex',
-            justifyContent: 'center',
-            marginBottom: 14,
-          }}
-        >
-          <canvas ref={canvasRef} style={{ maxWidth: '100%', height: 'auto', fontFamily: FONT_FAMILY }} />
-        </div>
-
-        {/* Controls below, in a responsive grid so they stay compact under the preview. */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
-          {machineDir ? (
-            <label>Photo
-              <select value={selectedFile} onChange={(e) => onPickFromMachine(e.target.value)}>
-                {photos.map((p) => (
-                  <option key={p.file} value={p.file}>{p.file} ({p.role})</option>
-                ))}
+        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          {/* Controls column — scrolls with the modal; actions live at its foot. */}
+          <div style={{ flex: '1 1 280px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {machineDir ? (
+              <label>Photo
+                <select value={selectedFile} onChange={(e) => onPickFromMachine(e.target.value)}>
+                  {photos.map((p) => (
+                    <option key={p.file} value={p.file}>{p.file} ({p.role})</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <label>Photo<input type="file" accept="image/*" onChange={onPickFile} /></label>
+            )}
+            <label>QR link
+              <input value={inputs.url ?? ''} onChange={(e) => set('url', e.target.value)}
+                placeholder="Upload to TWDB first to get a QR link" />
+            </label>
+            <label>Label<input value={inputs.label ?? ''} onChange={(e) => set('label', e.target.value)} placeholder="e.g. Weapon of Choice:" /></label>
+            <label>Title<input value={inputs.title ?? ''} onChange={(e) => set('title', e.target.value)} /></label>
+            <label>
+              Details{' '}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                title="Swap Title and Details"
+                onClick={swapTitleDetails}
+                style={{ padding: '1px 7px', verticalAlign: 'middle' }}
+              >
+                ⇅
+              </button>
+              <input value={inputs.details ?? ''} onChange={(e) => set('details', e.target.value)} />
+            </label>
+            <label>Rotation
+              <select value={inputs.rotationDeg} onChange={(e) => set('rotationDeg', Number(e.target.value) as TagInputs['rotationDeg'])}>
+                <option value={0}>0°</option><option value={90}>90°</option>
+                <option value={180}>180°</option><option value={270}>270°</option>
               </select>
             </label>
-          ) : (
-            <label>Photo<input type="file" accept="image/*" onChange={onPickFile} /></label>
-          )}
-          <label>QR link
-            <input value={inputs.url ?? ''} onChange={(e) => set('url', e.target.value)}
-              placeholder="Upload to TWDB first to get a QR link" />
-          </label>
-          <label>Label<input value={inputs.label ?? ''} onChange={(e) => set('label', e.target.value)} placeholder="e.g. Weapon of Choice:" /></label>
-          <label>Title<input value={inputs.title ?? ''} onChange={(e) => set('title', e.target.value)} /></label>
-          <label>
-            Details{' '}
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              title="Swap Title and Details"
-              onClick={swapTitleDetails}
-              style={{ padding: '1px 7px', verticalAlign: 'middle' }}
-            >
-              ⇅
-            </button>
-            <input value={inputs.details ?? ''} onChange={(e) => set('details', e.target.value)} />
-          </label>
-          <label>Rotation
-            <select value={inputs.rotationDeg} onChange={(e) => set('rotationDeg', Number(e.target.value) as TagInputs['rotationDeg'])}>
-              <option value={0}>0°</option><option value={90}>90°</option>
-              <option value={180}>180°</option><option value={270}>270°</option>
-            </select>
-          </label>
-          <label>Color
-            <select value={inputs.colorMode} onChange={(e) => set('colorMode', e.target.value as TagInputs['colorMode'])}>
-              <option value="grayscale">Grayscale</option>
-              <option value="color">Color</option>
-            </select>
-          </label>
-          <label>Width (px)
-            <input type="number" min={100} max={2000} value={inputs.widthPx} style={{ width: '100%' }}
-              onChange={(e) => set('widthPx', Number(e.target.value))}
-              onBlur={(e) => set('widthPx', clampWidth(Number(e.target.value)))} />
-          </label>
-          <label>Format
-            <select value={inputs.modeId} onChange={(e) => set('modeId', e.target.value)}>
-              {TAG_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-            </select>
-          </label>
-        </div>
+            <label>Color
+              <select value={inputs.colorMode} onChange={(e) => set('colorMode', e.target.value as TagInputs['colorMode'])}>
+                <option value="grayscale">Grayscale</option>
+                <option value="color">Color</option>
+              </select>
+            </label>
+            <label>Width (px)
+              <input type="number" min={100} max={2000} value={inputs.widthPx} style={{ width: '100%' }}
+                onChange={(e) => set('widthPx', Number(e.target.value))}
+                onBlur={(e) => set('widthPx', clampWidth(Number(e.target.value)))} />
+            </label>
+            <label>Format
+              <select value={inputs.modeId} onChange={(e) => set('modeId', e.target.value)}>
+                {TAG_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </select>
+            </label>
+            {err && <p className="status error">{err}</p>}
+            {msg && <p className="status">{msg}</p>}
+            <div className="push-bar" style={{ marginTop: 4 }}>
+              <button className="btn btn-primary" onClick={onSaveToMachine} disabled={busy || !machineDir}>
+                {busy ? 'Saving…' : 'Save to Machine'}
+              </button>
+              <button className="btn btn-primary" onClick={onSaveToLocation} disabled={busy}>
+                Save to Location…
+              </button>
+              <button className="btn btn-secondary" onClick={onClose} disabled={busy}>Close</button>
+            </div>
+          </div>
 
-        {err && <p className="status error">{err}</p>}
-        {msg && <p className="status">{msg}</p>}
-
-        <div className="push-bar" style={{ marginTop: 14 }}>
-          <button className="btn btn-primary" onClick={onSaveToMachine} disabled={busy || !machineDir}>
-            {busy ? 'Saving…' : 'Save to Machine'}
-          </button>
-          <button className="btn btn-primary" onClick={onSaveToLocation} disabled={busy}>
-            Save to Location…
-          </button>
-          <button className="btn btn-secondary" onClick={onClose} disabled={busy}>Close</button>
+          {/* Preview column — sticky, so it stays in view while you edit; gets the larger
+              share of the width for wide/landscape formats. */}
+          <div
+            style={{
+              flex: '1.4 1 320px',
+              minWidth: 0,
+              position: 'sticky',
+              top: 0,
+              alignSelf: 'flex-start',
+              background: '#fff',
+              padding: 12,
+              borderRadius: 8,
+              display: 'flex',
+              justifyContent: 'center',
+            }}
+          >
+            <canvas ref={canvasRef} style={{ maxWidth: '100%', height: 'auto', fontFamily: FONT_FAMILY }} />
+          </div>
         </div>
       </div>
     </div>
