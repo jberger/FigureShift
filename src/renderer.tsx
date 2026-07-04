@@ -1,4 +1,6 @@
 import './index.css';
+import '@fontsource/roboto-condensed/400.css';
+import '@fontsource/roboto-condensed/700.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { initTheme } from './renderer/theme';
