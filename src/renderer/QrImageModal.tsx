@@ -22,6 +22,8 @@ export function QrImageModal({
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [msg, setMsg] = useState('');
+  const [photos, setPhotos] = useState<{ file: string; role: string }[]>([]);
+  const [selectedFile, setSelectedFile] = useState('');
 
   const set = <K extends keyof TagInputs>(k: K, v: TagInputs[K]) => setInputs((s) => ({ ...s, [k]: v }));
 
@@ -32,8 +34,11 @@ export function QrImageModal({
       await document.fonts.ready;
       const res = await window.figureshift.qrTagPrefill(machineDir);
       if (!live) return;
-      if (res.ok && res.inputs) setInputs(res.inputs);
-      else setErr(res.message ?? 'Could not prepare the tag.');
+      if (res.ok && res.inputs) {
+        setInputs(res.inputs);
+        setPhotos(res.photos ?? []);
+        setSelectedFile(res.selectedFile ?? '');
+      } else setErr(res.message ?? 'Could not prepare the tag.');
     })();
     return () => { live = false; };
   }, [machineDir]);
@@ -72,24 +77,61 @@ export function QrImageModal({
     return new Uint8Array(await blob.arrayBuffer());
   }
 
-  async function onSave() {
+  // Managed-machine photo change: load the chosen file's bytes (guarded IPC) into a data URL.
+  async function onPickFromMachine(file: string) {
+    if (!machineDir || !file) return;
+    setSelectedFile(file);
+    try {
+      const res = await window.figureshift.readPhoto({ dir: machineDir, file });
+      if (!res.ok || !res.bytes) { setErr(res.message ?? 'Could not load the image.'); return; }
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('Could not read the image.'));
+        reader.readAsDataURL(new Blob([res.bytes as BlobPart]));
+      });
+      set('photoDataUrl', dataUrl);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  function swapTitleDetails() {
+    setInputs((s) => ({ ...s, title: s.details ?? '', details: s.title ?? '' }));
+  }
+
+  // Compose the canvas and return its PNG bytes, or null if the render failed
+  // (so a save never writes a blank/stale image).
+  async function renderedBytes(): Promise<Uint8Array | null> {
+    if (!(await redraw())) return null;
+    return toBlob();
+  }
+
+  async function onSaveToMachine() {
+    if (!machineDir) return;
     setBusy(true); setErr(''); setMsg('');
     try {
-      // Refuse to save if the canvas couldn't be composed (unreadable image / QR
-      // failure) — otherwise we'd write a blank or stale PNG alongside the error.
-      if (!(await redraw())) { setBusy(false); return; }
-      const bytes = await toBlob();
-      if (machineDir) {
-        const res = await window.figureshift.qrTagSaveToMachine({ dir: machineDir, bytes });
-        if (!res.ok) { setErr(res.message ?? 'Save failed.'); setBusy(false); return; }
-        onSavedToMachine?.(res.file!);
-        setMsg(`Saved ${res.file} to the machine folder.`);
-      } else {
-        const res = await window.figureshift.qrTagSaveDialog(bytes);
-        if (res.canceled) { setBusy(false); return; }
-        if (!res.ok) { setErr(res.message ?? 'Save failed.'); setBusy(false); return; }
-        setMsg(`Saved to ${res.path}.`);
-      }
+      const bytes = await renderedBytes();
+      if (!bytes) { setBusy(false); return; }
+      const res = await window.figureshift.qrTagSaveToMachine({ dir: machineDir, bytes });
+      if (!res.ok) { setErr(res.message ?? 'Save failed.'); setBusy(false); return; }
+      onSavedToMachine?.(res.file!);
+      setMsg(`Saved ${res.file} to the machine folder.`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+    setBusy(false);
+  }
+
+  async function onSaveToLocation() {
+    setBusy(true); setErr(''); setMsg('');
+    try {
+      const bytes = await renderedBytes();
+      if (!bytes) { setBusy(false); return; }
+      const res = await window.figureshift.qrTagSaveDialog(bytes);
+      if (res.canceled) { setBusy(false); return; }
+      if (!res.ok) { setErr(res.message ?? 'Save failed.'); setBusy(false); return; }
+      setMsg(`Saved to ${res.path}.`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     }
@@ -102,7 +144,15 @@ export function QrImageModal({
         <h3>Create QR Image</h3>
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {!machineDir && (
+            {machineDir ? (
+              <label>Photo
+                <select value={selectedFile} onChange={(e) => onPickFromMachine(e.target.value)}>
+                  {photos.map((p) => (
+                    <option key={p.file} value={p.file}>{p.file} ({p.role})</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
               <label>Photo<input type="file" accept="image/*" onChange={onPickFile} /></label>
             )}
             <label>QR link
@@ -111,6 +161,9 @@ export function QrImageModal({
             </label>
             <label>Label<input value={inputs.label ?? ''} onChange={(e) => set('label', e.target.value)} placeholder="e.g. Weapon of Choice:" /></label>
             <label>Title<input value={inputs.title ?? ''} onChange={(e) => set('title', e.target.value)} /></label>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={swapTitleDetails}>
+              ⇅ Swap Title / Details
+            </button>
             <label>Details<input value={inputs.details ?? ''} onChange={(e) => set('details', e.target.value)} /></label>
             <label>Rotation
               <select value={inputs.rotationDeg} onChange={(e) => set('rotationDeg', Number(e.target.value) as TagInputs['rotationDeg'])}>
@@ -142,7 +195,12 @@ export function QrImageModal({
         {err && <p className="status error">{err}</p>}
         {msg && <p className="status">{msg}</p>}
         <div className="push-bar">
-          <button className="btn btn-primary" onClick={onSave} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+          <button className="btn btn-primary" onClick={onSaveToMachine} disabled={busy || !machineDir}>
+            {busy ? 'Saving…' : 'Save to Machine'}
+          </button>
+          <button className="btn btn-primary" onClick={onSaveToLocation} disabled={busy}>
+            Save to Location…
+          </button>
           <button className="btn btn-secondary" onClick={onClose} disabled={busy}>Close</button>
         </div>
       </div>
