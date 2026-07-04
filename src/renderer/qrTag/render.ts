@@ -9,7 +9,7 @@ const MARGIN = 16;
 const GAP = 12;
 const QR_FRACTION = 0.9; // QR spans 90% of the content width
 const LABEL_PX = 22;
-const NAME_PX = 34;
+const TITLE_PX = 34;
 const DETAILS_PX = 28;
 const LINE_RATIO = 1.3;
 
@@ -47,7 +47,7 @@ interface TextLine {
 function textLines(inputs: TagInputs): TextLine[] {
   const lines: TextLine[] = [];
   if (inputs.label?.trim()) lines.push({ key: 'label', text: inputs.label.trim(), px: LABEL_PX, bold: false });
-  if (inputs.name?.trim()) lines.push({ key: 'name', text: inputs.name.trim(), px: NAME_PX, bold: true });
+  if (inputs.title?.trim()) lines.push({ key: 'title', text: inputs.title.trim(), px: TITLE_PX, bold: true });
   if (inputs.details?.trim()) lines.push({ key: 'details', text: inputs.details.trim(), px: DETAILS_PX, bold: true });
   return lines;
 }

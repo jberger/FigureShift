@@ -13,7 +13,7 @@ export interface TagInputs {
   widthPx: number;
   url?: string;
   label?: string;
-  name?: string;
+  title?: string;
   details?: string;
   modeId: string;
 }
@@ -64,7 +64,7 @@ export function buildPrefill(machine: MachineDoc, twdb: TwdbDoc, defaults: QrTag
     widthPx: defaults.widthPx,
     url: twdb.twdbUrl,
     label: '',
-    name: '',
+    title: '',
     details: formatDetails(machine.year, machine.make, machine.model),
     modeId: MACHINE_TAG_MODE_ID,
   };
@@ -79,7 +79,7 @@ export function blankInputs(defaults: QrTagDefaults): TagInputs {
     widthPx: defaults.widthPx,
     url: undefined,
     label: '',
-    name: '',
+    title: '',
     details: '',
     modeId: MACHINE_TAG_MODE_ID,
   };

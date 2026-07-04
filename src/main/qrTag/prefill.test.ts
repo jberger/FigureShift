@@ -61,7 +61,7 @@ describe('buildPrefill', () => {
     expect(inputs.details).toBe('1956 Empire Aristocrat');
     expect(inputs.url).toBe(twdb.twdbUrl);
     expect(inputs.label).toBe('');
-    expect(inputs.name).toBe('');
+    expect(inputs.title).toBe('');
     expect(inputs.rotationDeg).toBe(0);
     expect(inputs.colorMode).toBe('grayscale');
     expect(inputs.widthPx).toBe(475);
@@ -80,7 +80,7 @@ describe('blankInputs', () => {
     const out = blankInputs({ rotationDeg: 90, colorMode: 'color', widthPx: 800 });
     expect(out).toEqual({
       rotationDeg: 90, colorMode: 'color', widthPx: 800, modeId: MACHINE_TAG_MODE_ID,
-      label: '', name: '', details: '', url: undefined, photoDataUrl: undefined,
+      label: '', title: '', details: '', url: undefined, photoDataUrl: undefined,
     });
   });
 });

@@ -5,7 +5,7 @@ import { FONT_FAMILY } from './qrTag/render';
 
 const EMPTY: TagInputs = {
   rotationDeg: 0, colorMode: 'grayscale', widthPx: DEFAULT_WIDTH,
-  label: '', name: '', details: '', modeId: TAG_MODES[0].id,
+  label: '', title: '', details: '', modeId: TAG_MODES[0].id,
 };
 
 export function QrImageModal({
@@ -110,7 +110,7 @@ export function QrImageModal({
                 placeholder="Upload to TWDB first to get a QR link" />
             </label>
             <label>Label<input value={inputs.label ?? ''} onChange={(e) => set('label', e.target.value)} placeholder="e.g. Weapon of Choice:" /></label>
-            <label>Name<input value={inputs.name ?? ''} onChange={(e) => set('name', e.target.value)} /></label>
+            <label>Title<input value={inputs.title ?? ''} onChange={(e) => set('title', e.target.value)} /></label>
             <label>Details<input value={inputs.details ?? ''} onChange={(e) => set('details', e.target.value)} /></label>
             <label>Rotation
               <select value={inputs.rotationDeg} onChange={(e) => set('rotationDeg', Number(e.target.value) as TagInputs['rotationDeg'])}>
