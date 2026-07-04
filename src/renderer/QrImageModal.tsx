@@ -140,61 +140,87 @@ export function QrImageModal({
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }}>
+      <div
+        className="modal"
+        onClick={(e) => e.stopPropagation()}
+        style={{ width: 'min(94vw, 860px)', maxWidth: 'none', maxHeight: 'calc(100vh - 48px)', overflow: 'auto' }}
+      >
         <h3>Create QR Image</h3>
-        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {machineDir ? (
-              <label>Photo
-                <select value={selectedFile} onChange={(e) => onPickFromMachine(e.target.value)}>
-                  {photos.map((p) => (
-                    <option key={p.file} value={p.file}>{p.file} ({p.role})</option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <label>Photo<input type="file" accept="image/*" onChange={onPickFile} /></label>
-            )}
-            <label>QR link
-              <input value={inputs.url ?? ''} onChange={(e) => set('url', e.target.value)}
-                placeholder="Upload to TWDB first to get a QR link" />
-            </label>
-            <label>Label<input value={inputs.label ?? ''} onChange={(e) => set('label', e.target.value)} placeholder="e.g. Weapon of Choice:" /></label>
-            <label>Title<input value={inputs.title ?? ''} onChange={(e) => set('title', e.target.value)} /></label>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={swapTitleDetails}>
-              ⇅ Swap Title / Details
-            </button>
-            <label>Details<input value={inputs.details ?? ''} onChange={(e) => set('details', e.target.value)} /></label>
-            <label>Rotation
-              <select value={inputs.rotationDeg} onChange={(e) => set('rotationDeg', Number(e.target.value) as TagInputs['rotationDeg'])}>
-                <option value={0}>0°</option><option value={90}>90°</option>
-                <option value={180}>180°</option><option value={270}>270°</option>
-              </select>
-            </label>
-            <label>Color
-              <select value={inputs.colorMode} onChange={(e) => set('colorMode', e.target.value as TagInputs['colorMode'])}>
-                <option value="grayscale">Grayscale</option>
-                <option value="color">Color</option>
-              </select>
-            </label>
-            <label>Width (px)
-              <input type="number" min={100} max={2000} value={inputs.widthPx}
-                onChange={(e) => set('widthPx', Number(e.target.value))}
-                onBlur={(e) => set('widthPx', clampWidth(Number(e.target.value)))} />
-            </label>
-            <label>Format
-              <select value={inputs.modeId} onChange={(e) => set('modeId', e.target.value)}>
-                {TAG_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-              </select>
-            </label>
-          </div>
-          <div style={{ flex: '1 1 260px', overflow: 'auto', maxHeight: '60vh', background: '#fff', padding: 8 }}>
-            <canvas ref={canvasRef} style={{ maxWidth: '100%', fontFamily: FONT_FAMILY }} />
-          </div>
+
+        {/* Preview on top, full width and centered — gives wide/landscape formats room. */}
+        <div
+          style={{
+            background: '#fff',
+            padding: 12,
+            borderRadius: 8,
+            display: 'flex',
+            justifyContent: 'center',
+            marginBottom: 14,
+          }}
+        >
+          <canvas ref={canvasRef} style={{ maxWidth: '100%', height: 'auto', fontFamily: FONT_FAMILY }} />
         </div>
+
+        {/* Controls below, in a responsive grid so they stay compact under the preview. */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+          {machineDir ? (
+            <label>Photo
+              <select value={selectedFile} onChange={(e) => onPickFromMachine(e.target.value)}>
+                {photos.map((p) => (
+                  <option key={p.file} value={p.file}>{p.file} ({p.role})</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label>Photo<input type="file" accept="image/*" onChange={onPickFile} /></label>
+          )}
+          <label>QR link
+            <input value={inputs.url ?? ''} onChange={(e) => set('url', e.target.value)}
+              placeholder="Upload to TWDB first to get a QR link" />
+          </label>
+          <label>Label<input value={inputs.label ?? ''} onChange={(e) => set('label', e.target.value)} placeholder="e.g. Weapon of Choice:" /></label>
+          <label>Title<input value={inputs.title ?? ''} onChange={(e) => set('title', e.target.value)} /></label>
+          <label>
+            Details{' '}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              title="Swap Title and Details"
+              onClick={swapTitleDetails}
+              style={{ padding: '1px 7px', verticalAlign: 'middle' }}
+            >
+              ⇅
+            </button>
+            <input value={inputs.details ?? ''} onChange={(e) => set('details', e.target.value)} />
+          </label>
+          <label>Rotation
+            <select value={inputs.rotationDeg} onChange={(e) => set('rotationDeg', Number(e.target.value) as TagInputs['rotationDeg'])}>
+              <option value={0}>0°</option><option value={90}>90°</option>
+              <option value={180}>180°</option><option value={270}>270°</option>
+            </select>
+          </label>
+          <label>Color
+            <select value={inputs.colorMode} onChange={(e) => set('colorMode', e.target.value as TagInputs['colorMode'])}>
+              <option value="grayscale">Grayscale</option>
+              <option value="color">Color</option>
+            </select>
+          </label>
+          <label>Width (px)
+            <input type="number" min={100} max={2000} value={inputs.widthPx} style={{ width: '100%' }}
+              onChange={(e) => set('widthPx', Number(e.target.value))}
+              onBlur={(e) => set('widthPx', clampWidth(Number(e.target.value)))} />
+          </label>
+          <label>Format
+            <select value={inputs.modeId} onChange={(e) => set('modeId', e.target.value)}>
+              {TAG_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
+          </label>
+        </div>
+
         {err && <p className="status error">{err}</p>}
         {msg && <p className="status">{msg}</p>}
-        <div className="push-bar">
+
+        <div className="push-bar" style={{ marginTop: 14 }}>
           <button className="btn btn-primary" onClick={onSaveToMachine} disabled={busy || !machineDir}>
             {busy ? 'Saving…' : 'Save to Machine'}
           </button>
