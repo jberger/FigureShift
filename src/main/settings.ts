@@ -7,8 +7,15 @@ import { parse, parseDocument, Document } from 'yaml';
 //   macOS  ~/Library/Application Support/FigureShift/settings.yaml
 //   Linux  ~/.config/FigureShift/settings.yaml
 //   Win    %APPDATA%\FigureShift\settings.yaml
+export interface QrTagSettings {
+  defaultRotationDeg?: number;
+  defaultColorMode?: 'grayscale' | 'color';
+  defaultWidthPx?: number;
+}
+
 export interface Settings {
   libraryRoot?: string;
+  qrTag?: QrTagSettings;
   // Future: makeAliases?: Record<string, string>; (user-defined aliases)
 }
 
@@ -43,4 +50,8 @@ export function getLibraryRoot(): string {
 }
 export function setLibraryRoot(root: string): void {
   writeSettings({ libraryRoot: root });
+}
+
+export function getQrTagSettings(): QrTagSettings | undefined {
+  return readSettings().qrTag;
 }
