@@ -5,6 +5,7 @@ import type { MachineDoc, MachineLink, MachinePhoto } from '../main/machineYaml'
 import type { ScannedMachine } from '../main/scan';
 import { PhotoGrid } from './PhotoGrid';
 import { PhotoEditorModal, type EditResult } from './PhotoEditorModal';
+import { QrImageModal } from './QrImageModal';
 import { pushProgressLabel, type PushProgress } from '../main/pushProgress';
 
 // Renderer-safe readiness mirror of the main-process missingPushFields (which pulls in the Node client).
@@ -41,6 +42,7 @@ export function MachineEditor({
   const [missingFiles, setMissingFiles] = useState<string[]>([]);
   const [addedFiles, setAddedFiles] = useState<string[]>([]);
   const [rescanMsg, setRescanMsg] = useState('');
+  const [showQrImage, setShowQrImage] = useState(false);
 
   useEffect(() => {
     setDoc(machine.machine);
@@ -292,6 +294,21 @@ export function MachineEditor({
         />
       )}
 
+      {showQrImage && (
+        <QrImageModal
+          machineDir={machine.absPath}
+          onClose={() => setShowQrImage(false)}
+          onSavedToMachine={(file) => {
+            setDoc((d) =>
+              d.photos.some((p) => p.file === file)
+                ? { ...d, photos: d.photos.map((p) => (p.file === file ? { ...p, role: 'skip' as const } : p)) }
+                : { ...d, photos: [...d.photos, { file, role: 'skip' as const }] },
+            );
+            setRefreshKey((k) => k + 1);
+          }}
+        />
+      )}
+
       <div className="push-section">
         <div className="save-row" style={{ marginTop: 4 }}>
           <button className="btn btn-primary" onClick={save} disabled={saving || !yearOk}>
@@ -299,6 +316,9 @@ export function MachineEditor({
           </button>
           <button className="btn btn-secondary btn-sm" type="button" onClick={() => rescan(true)}>
             Check for new photos
+          </button>
+          <button className="btn btn-secondary" onClick={() => setShowQrImage(true)}>
+            Create QR Image
           </button>
           {rescanMsg && <span className="note">{rescanMsg}</span>}
         </div>

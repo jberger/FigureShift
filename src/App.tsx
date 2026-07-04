@@ -3,6 +3,7 @@ import type { ScannedMachine } from './main/scan';
 import { ReviewScreen } from './renderer/ReviewScreen';
 import { Walkthrough } from './renderer/Walkthrough';
 import { ThemeToggle } from './renderer/theme';
+import { QrImageModal } from './renderer/QrImageModal';
 
 export function App() {
   const [phase, setPhase] = useState<'loading' | 'login' | 'ready'>('loading');
@@ -15,6 +16,7 @@ export function App() {
   const [scanErr, setScanErr] = useState('');
   const [showHelp, setShowHelp] = useState(false);
   const [savedRoot, setSavedRoot] = useState('');
+  const [showQrImage, setShowQrImage] = useState(false);
 
   useEffect(() => {
     if (!localStorage.getItem('fs-onboarded')) setShowHelp(true);
@@ -26,9 +28,11 @@ export function App() {
     // Menu items (File ▸ Open Library Folder… / Log Out) drive the same renderer flows from anywhere.
     const unsubLib = window.figureshift.onChangeLibrary(() => onPick());
     const unsubLogout = window.figureshift.onMenuLogout(() => onLogout());
+    const unsubQr = window.figureshift.onCreateQrImage(() => setShowQrImage(true));
     return () => {
       unsubLib();
       unsubLogout();
+      unsubQr();
     };
   }, []);
 
@@ -174,6 +178,7 @@ export function App() {
     <>
       {content}
       {showHelp && <Walkthrough onClose={closeHelp} />}
+      {showQrImage && <QrImageModal machineDir={null} onClose={() => setShowQrImage(false)} />}
     </>
   );
 }
