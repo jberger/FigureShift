@@ -38,15 +38,18 @@ export function QrImageModal({
     return () => { live = false; };
   }, [machineDir]);
 
-  // Re-render the live preview whenever inputs change.
-  const redraw = useCallback(async () => {
+  // Re-render the live preview whenever inputs change. Returns whether the draw
+  // succeeded so the save path can refuse to write a stale/blank canvas.
+  const redraw = useCallback(async (): Promise<boolean> => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return false;
     try {
       await getTagMode(inputs.modeId).render(inputs, canvas);
       setErr('');
+      return true;
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
+      return false;
     }
   }, [inputs]);
 
@@ -72,7 +75,9 @@ export function QrImageModal({
   async function onSave() {
     setBusy(true); setErr(''); setMsg('');
     try {
-      await redraw(); // ensure the canvas reflects the latest inputs
+      // Refuse to save if the canvas couldn't be composed (unreadable image / QR
+      // failure) — otherwise we'd write a blank or stale PNG alongside the error.
+      if (!(await redraw())) { setBusy(false); return; }
       const bytes = await toBlob();
       if (machineDir) {
         const res = await window.figureshift.qrTagSaveToMachine({ dir: machineDir, bytes });
@@ -121,7 +126,8 @@ export function QrImageModal({
             </label>
             <label>Width (px)
               <input type="number" min={100} max={2000} value={inputs.widthPx}
-                onChange={(e) => set('widthPx', clampWidth(Number(e.target.value)))} />
+                onChange={(e) => set('widthPx', Number(e.target.value))}
+                onBlur={(e) => set('widthPx', clampWidth(Number(e.target.value)))} />
             </label>
             <label>Format
               <select value={inputs.modeId} onChange={(e) => set('modeId', e.target.value)}>
