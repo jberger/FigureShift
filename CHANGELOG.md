@@ -4,6 +4,8 @@ All notable changes to FigureShift, newest first.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-07-04
+
 - **Create QR Image**: generate a printable tag (photo, QR to the machine's TWDB page, and text) for any machine or standalone — pick the photo, edit the text, choose grayscale/color and width, then save it to the machine (never uploaded) or anywhere.
 
 ## [0.6.0] - 2026-07-03
