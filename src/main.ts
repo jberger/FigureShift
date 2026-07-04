@@ -182,7 +182,7 @@ const IMG_MIME: Record<string, string> = {
 
 ipcMain.handle('qrTag:prefill', (_event, absPath: string | null) => {
   const defaults = resolveQrTagDefaults(getQrTagSettings());
-  if (!absPath) return { ok: true as const, inputs: blankInputs(defaults) };
+  if (!absPath) return { ok: true as const, inputs: blankInputs(defaults), photos: [] as { file: string; role: string }[] };
   const absDir = path.resolve(absPath);
   if (!insideLibrary(absDir)) return { ok: false as const, message: 'Outside the library.' };
   try {
@@ -194,7 +194,7 @@ ipcMain.handle('qrTag:prefill', (_event, absPath: string | null) => {
       const bytes = readFileSync(path.join(absDir, photoFile));
       inputs.photoDataUrl = `data:${IMG_MIME[ext] ?? 'application/octet-stream'};base64,${bytes.toString('base64')}`;
     }
-    return { ok: true as const, inputs };
+    return { ok: true as const, inputs, photos: machine.photos, selectedFile: photoFile };
   } catch (err) {
     return { ok: false as const, message: err instanceof Error ? err.message : String(err) };
   }

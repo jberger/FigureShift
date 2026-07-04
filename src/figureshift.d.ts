@@ -44,7 +44,13 @@ declare global {
       onPushProgress: (cb: (p: PushProgress) => void) => () => void;
       qrTagPrefill: (
         absPath: string | null,
-      ) => Promise<{ ok: boolean; inputs?: TagInputs; message?: string }>;
+      ) => Promise<{
+        ok: boolean;
+        inputs?: TagInputs;
+        photos?: { file: string; role: string }[];
+        selectedFile?: string;
+        message?: string;
+      }>;
       qrTagSaveToMachine: (args: {
         dir: string;
         bytes: Uint8Array;
