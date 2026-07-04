@@ -4,6 +4,12 @@ All notable changes to FigureShift, newest first.
 
 ## [Unreleased]
 
+- **Create QR Image**: make a printable tag (photo + QR code + text) for any
+  machine — or standalone from the File menu. Defaults to a 475px grayscale
+  "machine tag", with the width adjustable and a grayscale/color choice for the
+  photo. Machine tags are saved into the machine's folder and are never uploaded
+  to the Typewriter Database.
+
 ## [0.6.0] - 2026-07-03
 
 - "Check for new photos" now confirms with "Up to date — no new photos." when nothing changed, so the button no longer feels unresponsive.
