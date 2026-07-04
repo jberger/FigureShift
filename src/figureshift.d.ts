@@ -1,6 +1,7 @@
 import type { ScannedMachine } from './main/scan';
 import type { MachineDoc } from './main/machineYaml';
 import type { PushProgress } from './main/pushProgress';
+import type { TagInputs } from './main/qrTag/prefill';
 
 declare global {
   interface Window {
@@ -41,6 +42,17 @@ declare global {
       }>;
       openExternal: (url: string) => Promise<void>;
       onPushProgress: (cb: (p: PushProgress) => void) => () => void;
+      qrTagPrefill: (
+        absPath: string | null,
+      ) => Promise<{ ok: boolean; inputs?: TagInputs; message?: string }>;
+      qrTagSaveToMachine: (args: {
+        dir: string;
+        bytes: Uint8Array;
+      }) => Promise<{ ok: boolean; file?: string; message?: string }>;
+      qrTagSaveDialog: (
+        bytes: Uint8Array,
+      ) => Promise<{ ok: boolean; path?: string; canceled?: boolean; message?: string }>;
+      onCreateQrImage: (cb: () => void) => () => void;
     };
   }
 }

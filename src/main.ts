@@ -8,10 +8,11 @@ import { resizeSmokeTest } from './main/resizeSmokeTest';
 import { getBrands, getCreateModels } from './main/brands';
 import { scanLibrary } from './main/scan';
 import { reconcileMachineDir } from './main/rescan';
-import { writeMachineYaml, type MachineDoc } from './main/machineYaml';
+import { readMachineYaml, writeMachineYaml, readTwdbYaml, type MachineDoc } from './main/machineYaml';
 import { pushMachine } from './main/push';
 import { editedFilename } from './main/editFiles';
-import { getLibraryRoot, setLibraryRoot } from './main/settings';
+import { getLibraryRoot, setLibraryRoot, getQrTagSettings } from './main/settings';
+import { buildPrefill, blankInputs, resolveQrTagDefaults } from './main/qrTag/prefill';
 import { writeFileSync, readdirSync, readFileSync } from 'node:fs';
 import {
   loadCredentials,
@@ -170,6 +171,66 @@ ipcMain.handle(
   },
 );
 
+// Guard: an absolute dir must sit inside the scanned library root.
+function insideLibrary(absDir: string): boolean {
+  return !!scannedRoot && (absDir === scannedRoot || absDir.startsWith(scannedRoot + path.sep));
+}
+
+const IMG_MIME: Record<string, string> = {
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif',
+};
+
+ipcMain.handle('qrTag:prefill', (_event, absPath: string | null) => {
+  const defaults = resolveQrTagDefaults(getQrTagSettings());
+  if (!absPath) return { ok: true as const, inputs: blankInputs(defaults) };
+  const absDir = path.resolve(absPath);
+  if (!insideLibrary(absDir)) return { ok: false as const, message: 'Outside the library.' };
+  try {
+    const machine = readMachineYaml(absDir);
+    const twdb = readTwdbYaml(absDir);
+    const { inputs, photoFile } = buildPrefill(machine, twdb, defaults);
+    if (photoFile) {
+      const ext = path.extname(photoFile).toLowerCase();
+      const bytes = readFileSync(path.join(absDir, photoFile));
+      inputs.photoDataUrl = `data:${IMG_MIME[ext] ?? 'application/octet-stream'};base64,${bytes.toString('base64')}`;
+    }
+    return { ok: true as const, inputs };
+  } catch (err) {
+    return { ok: false as const, message: err instanceof Error ? err.message : String(err) };
+  }
+});
+
+ipcMain.handle('qrTag:saveToMachine', (_event, { dir, bytes }: { dir: string; bytes: Uint8Array }) => {
+  const absDir = path.resolve(dir);
+  if (!insideLibrary(absDir)) return { ok: false as const, message: 'Refusing to write outside the library.' };
+  const file = 'qr-image.png';
+  try {
+    writeFileSync(path.join(absDir, file), Buffer.from(bytes));
+    const doc: MachineDoc = readMachineYaml(absDir);
+    if (!doc.photos.some((p) => p.file === file)) {
+      doc.photos = [...doc.photos, { file, role: 'skip' as const }];
+      writeMachineYaml(absDir, doc);
+    }
+    return { ok: true as const, file };
+  } catch (err) {
+    return { ok: false as const, message: err instanceof Error ? err.message : String(err) };
+  }
+});
+
+ipcMain.handle('qrTag:saveDialog', async (_event, bytes: Uint8Array) => {
+  const r = await dialog.showSaveDialog({
+    defaultPath: path.join(app.getPath('desktop'), 'qr-image.png'),
+    filters: [{ name: 'PNG image', extensions: ['png'] }],
+  });
+  if (r.canceled || !r.filePath) return { ok: false as const, canceled: true as const };
+  try {
+    writeFileSync(r.filePath, Buffer.from(bytes));
+    return { ok: true as const, path: r.filePath };
+  } catch (err) {
+    return { ok: false as const, message: err instanceof Error ? err.message : String(err) };
+  }
+});
+
 const createWindow = () => {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
@@ -214,6 +275,7 @@ function buildAppMenu(): Menu {
       label: 'File',
       submenu: [
         { label: 'Open Library Folder…', accelerator: 'CmdOrCtrl+O', click: () => send('menu:changeLibrary') },
+        { label: 'Create QR Image…', click: () => send('menu:createQrImage') },
         { label: 'Log Out', click: () => send('menu:logout') },
         { type: 'separator' },
         { role: isMac ? 'close' : 'quit' },

@@ -35,4 +35,13 @@ contextBridge.exposeInMainWorld('figureshift', {
     return () => ipcRenderer.removeListener('push:progress', h);
   },
   openExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),
+  qrTagPrefill: (absPath: string | null) => ipcRenderer.invoke('qrTag:prefill', absPath),
+  qrTagSaveToMachine: (args: { dir: string; bytes: Uint8Array }) =>
+    ipcRenderer.invoke('qrTag:saveToMachine', args),
+  qrTagSaveDialog: (bytes: Uint8Array) => ipcRenderer.invoke('qrTag:saveDialog', bytes),
+  onCreateQrImage: (cb: () => void) => {
+    const h = () => cb();
+    ipcRenderer.on('menu:createQrImage', h);
+    return () => ipcRenderer.removeListener('menu:createQrImage', h);
+  },
 });
