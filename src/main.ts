@@ -207,8 +207,14 @@ ipcMain.handle('qrTag:saveToMachine', (_event, { dir, bytes }: { dir: string; by
   try {
     writeFileSync(path.join(absDir, file), Buffer.from(bytes));
     const doc: MachineDoc = readMachineYaml(absDir);
-    if (!doc.photos.some((p) => p.file === file)) {
+    const existing = doc.photos.find((p) => p.file === file);
+    if (!existing) {
       doc.photos = [...doc.photos, { file, role: 'skip' as const }];
+      writeMachineYaml(absDir, doc);
+    } else if (existing.role !== 'skip') {
+      // Force the tag back to `skip` so it is never uploaded, even if a file that
+      // happened to be named qr-image.png was previously scanned as a real photo.
+      doc.photos = doc.photos.map((p) => (p.file === file ? { ...p, role: 'skip' as const } : p));
       writeMachineYaml(absDir, doc);
     }
     return { ok: true as const, file };
