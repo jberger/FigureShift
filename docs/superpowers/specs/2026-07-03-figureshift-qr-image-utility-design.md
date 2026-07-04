@@ -1,9 +1,11 @@
 # FigureShift — "Create QR Image" utility design
 
 **Date:** 2026-07-03
-**Status:** Approved, implementation deferred (spec only). Revised 2026-07-03 to
-rename the format to **Machine Tag** and add color/width options (see "The
-machine-tag format").
+**Status:** Approved; core feature implemented on `feature/machine-tag-qr-image`.
+Revised 2026-07-03 to rename the format to **Machine Tag** and add color/width
+options. Revised 2026-07-04 with modal refinements: "Name"→"Title" + a Title/
+Details swap, an all-photos source dropdown, and two save buttons ("Save to
+Machine" / "Save to Location…").
 **Requested by:** Ted Munk (owner of the Typewriter Database) — a real user pain point; delivering this for him is a goal.
 
 ## Goal
@@ -93,24 +95,29 @@ A modal "screen" (`QrImageModal.tsx`), reachable from the menu even with no
 library open. Contents:
 
 - **Photo:** a preview plus a source control.
-  - *Machine-triggered:* a **dropdown listing that machine's photos**, defaulting
-    to the `cover` photo (fallback order if no cover: `typeSample` → first
-    `gallery` → none).
+  - *Machine-triggered:* a **dropdown listing all of that machine's photos**
+    (filename + role shown, including any prior `qr-image.png`), defaulting to
+    the `cover` photo (fallback order if no cover: `typeSample` → first
+    `gallery` → none). Selecting a different entry loads that image's bytes via
+    the existing `photo:read` IPC (guarded to the library) and re-renders the
+    preview.
   - *Standalone:* a **file picker**.
 - **URL:** editable text field. Machine-triggered pre-fills `twdbUrl`; blank with
   a hint ("Upload to TWDB first to get a QR link") when the machine isn't pushed.
-- **Text:** three editable fields — *label*, *name*, *details*. Machine-triggered
-  pre-fills *details* as `{year} {make} {model}` (omitting blanks); *label* and
-  *name* start empty for the user to fill (e.g. Ted's "Weapon of Choice:" +
-  nickname).
+- **Text:** three editable fields — *label*, *title*, *details* — with a **⇅ Swap**
+  control between *title* and *details* that swaps their current values (for users
+  who prefer the machine details as the headline). Machine-triggered pre-fills
+  *details* as `{year} {make} {model}` (omitting blanks); *label* and *title*
+  start empty for the user to fill (e.g. Ted's "Weapon of Choice:" + nickname).
 - **Rotation:** a control for 0/90/180/270 (default from settings, initially 0).
 - **Color mode:** a two-option toggle, grayscale / color (default from settings,
   initially grayscale).
 - **Width:** a numeric field in px (default from settings, initially 475),
-  clamped 100–2000.
+  clamped 100–2000. Accepts free typing; clamps on blur.
 - **Mode selector:** only "Machine tag" for now (present so the seam is visible).
 - **Live preview:** a visible canvas rendering the current inputs.
-- **Save** button.
+- **Save controls:** two buttons — **Save to Machine** and **Save to Location…**
+  (see Output behavior). *Save to Machine* is disabled in the standalone case.
 
 ### Pre-fill (machine-triggered)
 
@@ -118,22 +125,30 @@ library open. Contents:
 - `photo` = cover (fallback typeSample → first gallery)
 - `url` = `twdb.twdbUrl` (may be undefined)
 - `details` = `formatDetails(year, make, model)`
-- `label` = `''`, `name` = `''`
+- `label` = `''`, `title` = `''`
 - `rotationDeg` = settings default (0)
 - `colorMode` = settings default (`'grayscale'`)
 - `widthPx` = settings default (475)
 
+The `qrTag:prefill` IPC returns, alongside the `TagInputs`, the machine's full
+photo list (`{ file, role }[]`) and the selected filename, so the modal can
+populate the photo dropdown.
+
 ## Output behavior
 
-- **Machine-triggered:** write the PNG **into the machine's folder** with a
-  deterministic filename (e.g. `qr-image.png`), and append/update a
-  `machine.yaml` photo entry `{ file: 'qr-image.png', role: 'skip' }`.
-  Regenerating overwrites the same file and reuses the same entry (no
+Two save actions, exposed as separate buttons:
+
+- **Save to Machine** (only when opened from a machine): write the PNG **into the
+  machine's folder** with a deterministic filename (e.g. `qr-image.png`), and
+  append/update a `machine.yaml` photo entry `{ file: 'qr-image.png', role:
+  'skip' }`. Regenerating overwrites the same file and reuses the same entry (no
   duplicates). Result: the tag is tracked, visible in the photo grid, and
   **excluded from TWDB upload** by the existing `skip` handling. No scanner
-  change needed.
-- **Standalone (no machine):** a save dialog, defaulting to the **Desktop**. The
-  `skip` concept does not apply (there is no machine).
+  change needed. The button is **disabled in the standalone case** (no machine).
+  Labeled "Save to Machine" (not "Gallery") precisely because it never uploads.
+- **Save to Location…** (always available, both machine and standalone): a save
+  dialog, defaulting to the **Desktop**, writing the PNG wherever the user picks.
+  Independent of the `skip`/machine bookkeeping.
 
 ## Rendering approach
 
@@ -184,7 +199,7 @@ interface TagInputs {
   widthPx: number;                    // default 475, clamped 100–2000
   url?: string;                       // QR target (may be blank)
   label?: string;                     // small, regular weight
-  name?: string;                      // bold
+  title?: string;                     // bold (formerly "name")
   details?: string;                   // bold; pre-filled "{year} {make} {model}"
   modeId: string;                     // 'machine-tag' for v1
 }
