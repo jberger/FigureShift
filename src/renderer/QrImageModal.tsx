@@ -167,19 +167,24 @@ export function QrImageModal({
             </label>
             <label>Label<input value={inputs.label ?? ''} onChange={(e) => set('label', e.target.value)} placeholder="e.g. Weapon of Choice:" /></label>
             <label>Title<input value={inputs.title ?? ''} onChange={(e) => set('title', e.target.value)} /></label>
-            <label>
-              Details{' '}
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                title="Swap Title and Details"
-                onClick={swapTitleDetails}
-                style={{ padding: '1px 7px', verticalAlign: 'middle' }}
-              >
-                ⇅
-              </button>
-              <input value={inputs.details ?? ''} onChange={(e) => set('details', e.target.value)} />
-            </label>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 4 }}>
+                <label htmlFor="mt-details" style={{ margin: 0 }}>Details</label>
+                <span
+                  role="button"
+                  tabIndex={0}
+                  className="swap-link"
+                  title="Swap Title and Details"
+                  onClick={swapTitleDetails}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); swapTitleDetails(); }
+                  }}
+                >
+                  ⇅ swap with title
+                </span>
+              </div>
+              <input id="mt-details" value={inputs.details ?? ''} onChange={(e) => set('details', e.target.value)} />
+            </div>
             <label>Rotation
               <select value={inputs.rotationDeg} onChange={(e) => set('rotationDeg', Number(e.target.value) as TagInputs['rotationDeg'])}>
                 <option value={0}>0°</option><option value={90}>90°</option>

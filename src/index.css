@@ -115,6 +115,18 @@ button.btn {
   padding: 4px 9px;
   font-size: 0.85rem;
 }
+/* Inline text affordance (not a button): only the text itself is the click target. */
+.swap-link {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.8rem;
+  user-select: none;
+}
+.swap-link:hover,
+.swap-link:focus-visible {
+  color: var(--accent);
+  outline: none;
+}
 
 input[type='text'],
 input[type='password'],
