@@ -4,11 +4,7 @@ All notable changes to FigureShift, newest first.
 
 ## [Unreleased]
 
-- **Create QR Image**: make a printable tag (photo + QR code + text) for any
-  machine — or standalone from the File menu. Defaults to a 475px grayscale
-  "machine tag", with the width adjustable and a grayscale/color choice for the
-  photo. Machine tags are saved into the machine's folder and are never uploaded
-  to the Typewriter Database.
+- **Create QR Image**: generate a printable tag (photo, QR to the machine's TWDB page, and text) for any machine or standalone — pick the photo, edit the text, choose grayscale/color and width, then save it to the machine (never uploaded) or anywhere.
 
 ## [0.6.0] - 2026-07-03
 
