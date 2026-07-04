@@ -1,17 +1,20 @@
 # FigureShift — "Create QR Image" utility design
 
 **Date:** 2026-07-03
-**Status:** Approved, implementation deferred (spec only)
+**Status:** Approved, implementation deferred (spec only). Revised 2026-07-03 to
+rename the format to **Machine Tag** and add color/width options (see "The
+machine-tag format").
 **Requested by:** Ted Munk (owner of the Typewriter Database) — a real user pain point; delivering this for him is a goal.
 
 ## Goal
 
 Add a self-contained utility inside FigureShift that composes a printable image
 from a photo, a QR code, and text — independent of the TWDB push pipeline. The
-first (and, for v1, only) format is Ted's **thermal receipt tag**: a 475px-wide,
-variable-height, grayscale image with a front-facing photo, a QR code linking to
-the machine's TWDB page, and machine-detail text. Ted currently makes these by
-hand for case tags and letters.
+first (and, for v1, only) format is the **Machine Tag**: a variable-height image
+(default 475px wide) with a front-facing photo, a QR code linking to the
+machine's TWDB page, and machine-detail text. It originated as Ted's hand-made
+**thermal receipt tag** for case tags and letters; the format now defaults to his
+original grayscale/475px look but exposes color and width as options.
 
 The design leaves a clean seam for future formats (e.g. a full-color image with a
 corner-embedded QR) without reworking v1.
@@ -24,7 +27,7 @@ corner-embedded QR) without reworking v1.
   with no library open).
 - A per-machine **"Create QR Image" button** on the review screen that opens the
   utility pre-filled from that machine.
-- **One format/mode:** the thermal tag described below.
+- **One format/mode:** the Machine Tag described below.
 - A pluggable `TagMode` seam so additional modes can be added later.
 
 **Out of scope (deferred, noted so the seams exist)**
@@ -53,16 +56,25 @@ corner-embedded QR) without reworking v1.
   the PNG **directly into the existing machine folder** (never a new subfolder,
   which would spawn a phantom machine) — and, standalone, outside the library.
 - **Settings** (`settings.ts`): human-editable `settings.yaml` in the per-user
-  app-data dir — the place for tag defaults (e.g. default rotation).
+  app-data dir — the place for tag defaults. This design adds a `qrTag` section:
+  `defaultRotationDeg` (0), `defaultColorMode` (`'grayscale'`), and
+  `defaultWidthPx` (475). `buildPrefill` seeds the corresponding `TagInputs`
+  fields from these.
 
-## The thermal-tag format
+## The machine-tag format
 
-- **Canvas:** 475px wide (fixed), variable height, white background, black
-  elements, grayscale throughout. Output is **PNG** (lossless, crisp for thermal
-  printing).
+- **Canvas:** adjustable width (**default 475px**, clamped 100–2000), variable
+  height, white background, black elements. Output is **PNG** (lossless, crisp
+  for thermal printing).
+- **Color mode:** `grayscale` (default — Ted's original) or `color`. The mode
+  affects **only the photo**; the QR and text are **always black-on-white** so
+  the code always scans and text stays crisp, regardless of mode.
+- **Width** is a per-tag input defaulting to 475px. Photo scale, QR size, and
+  text wrapping all derive from the chosen width.
 - **Stacked top → bottom:**
-  1. **Photo** — the selected photo scaled to 475px wide, **rotated** by the
-     chosen angle (0/90/180/270), converted to grayscale.
+  1. **Photo** — the selected photo scaled to the chosen width, **rotated** by
+     the chosen angle (0/90/180/270); desaturated to grayscale when
+     `colorMode === 'grayscale'`, drawn as-is when `'color'`.
   2. **QR code** — encodes the machine's TWDB URL, high error-correction level,
      near-full-width, centered, black on white.
   3. **Text** — left-aligned: an optional *label* line (e.g. "Weapon of
@@ -71,8 +83,9 @@ corner-embedded QR) without reworking v1.
 - **Height** is computed from the composed content (two-pass: measure text and
   scaled photo/QR, size the canvas, then draw).
 
-Reference: Ted's sample output (`~/Downloads/munk_sample.jpg`) — photo rotated
-90°, large QR, three text lines. The implementation should visually match it.
+Reference: Ted's sample output (`~/Downloads/munk_sample.jpg`) — grayscale,
+475px wide, photo rotated 90°, large QR, three text lines. The default
+configuration should visually match it.
 
 ## The utility UI
 
@@ -91,18 +104,24 @@ library open. Contents:
   *name* start empty for the user to fill (e.g. Ted's "Weapon of Choice:" +
   nickname).
 - **Rotation:** a control for 0/90/180/270 (default from settings, initially 0).
-- **Mode selector:** only "Thermal tag" for now (present so the seam is visible).
+- **Color mode:** a two-option toggle, grayscale / color (default from settings,
+  initially grayscale).
+- **Width:** a numeric field in px (default from settings, initially 475),
+  clamped 100–2000.
+- **Mode selector:** only "Machine tag" for now (present so the seam is visible).
 - **Live preview:** a visible canvas rendering the current inputs.
 - **Save** button.
 
 ### Pre-fill (machine-triggered)
 
-`buildPrefill(machine, twdb) → TagInputs`:
+`buildPrefill(machine, twdb, settings) → TagInputs`:
 - `photo` = cover (fallback typeSample → first gallery)
 - `url` = `twdb.twdbUrl` (may be undefined)
 - `details` = `formatDetails(year, make, model)`
 - `label` = `''`, `name` = `''`
 - `rotationDeg` = settings default (0)
+- `colorMode` = settings default (`'grayscale'`)
+- `widthPx` = settings default (475)
 
 ## Output behavior
 
@@ -120,7 +139,8 @@ library open. Contents:
 
 Compose the tag with an **offscreen HTML5 Canvas in the renderer** (Chromium):
 
-1. Draw the photo with a canvas rotation transform, then desaturate to grayscale.
+1. Draw the photo with a canvas rotation transform, scaled to the chosen width;
+   desaturate to grayscale only when `colorMode === 'grayscale'`.
 2. Generate the QR with the pure-JS **`qrcode`** npm library (no native deps) and
    draw it.
 3. Measure and draw the text with a **bundled open-licensed font** so output is
@@ -136,10 +156,12 @@ embed a font. (sharp is still available if a future mode needs heavy pixel ops.)
 
 - `src/main/qrTag/prefill.ts` — **pure**, runs in **main** (where machine data is
   read): `formatDetails(year?, make?, model?): string`;
-  `buildPrefill(machine: MachineDoc, twdb: TwdbDoc): TagInputs`. Unit-tested.
+  `buildPrefill(machine: MachineDoc, twdb: TwdbDoc, settings: Settings): TagInputs`.
+  Unit-tested.
 - `src/renderer/qrTag/layout.ts` — **pure**, runs in the **renderer** (drawing
-  time): `computeThermalLayout(photoDims, qrSize, textMetrics) → { zones,
-  totalHeight }`. Unit-tested.
+  time): `computeMachineTagLayout(widthPx, photoDims, qrSize, textMetrics) → {
+  zones, totalHeight }`. Width is an explicit input (the previously-hardcoded
+  475 generalized). Unit-tested.
 - `src/renderer/qrTag/render.ts` — canvas drawing (photo/QR/text) → PNG `Blob`.
   Consumes `layout.ts`.
 - `src/renderer/qrTag/qr.ts` — thin wrapper over `qrcode` (`toDataURL`/`toCanvas`
@@ -148,7 +170,7 @@ embed a font. (sharp is still available if a future mode needs heavy pixel ops.)
 - **Main IPC:** read a machine's photo bytes for the preview/prefill; save PNG
   (into the machine folder + `machine.yaml` skip entry, or via save dialog).
 - **Menu + machine-card wiring** (`main.ts` menu; review-screen card button).
-- `TagMode` interface + a registry, with the `thermal` implementation — the
+- `TagMode` interface + a registry, with the `machine-tag` implementation — the
   future-mode seam. `interface TagMode { id: string; label: string;
   render(inputs: TagInputs, canvas): Promise<Blob>; }`.
 
@@ -158,11 +180,13 @@ embed a font. (sharp is still available if a future mode needs heavy pixel ops.)
 interface TagInputs {
   photoDataUrl?: string;              // selected/loaded source image
   rotationDeg: 0 | 90 | 180 | 270;
+  colorMode: 'grayscale' | 'color';  // default 'grayscale'; affects photo only
+  widthPx: number;                    // default 475, clamped 100–2000
   url?: string;                       // QR target (may be blank)
   label?: string;                     // small, regular weight
   name?: string;                      // bold
   details?: string;                   // bold; pre-filled "{year} {make} {model}"
-  modeId: string;                     // 'thermal' for v1
+  modeId: string;                     // 'machine-tag' for v1
 }
 ```
 
@@ -178,13 +202,17 @@ interface TagInputs {
 ## Testing / verification
 
 - **Unit tests (pure):** `formatDetails` (blank omission, ordering),
-  `buildPrefill` (cover→typeSample→gallery fallback; url passthrough),
-  `computeThermalLayout` (zone rects + total height for representative inputs),
-  and the `qr.ts` options wrapper (correct error-correction level, url passed).
+  `buildPrefill` (cover→typeSample→gallery fallback; url passthrough; seeds
+  `colorMode`/`widthPx`/`rotationDeg` from settings defaults),
+  `computeMachineTagLayout` (zone rects + total height at the default 475px **and**
+  a non-default width — zones/height scale correctly), and the `qr.ts` options
+  wrapper (correct error-correction level, url passed).
 - **Canvas rendering** is not meaningfully unit-testable in jsdom, so it gets a
   **manual visual verification**: generate a tag from a real, pushed machine;
-  confirm the image is 475px wide, the QR **scans to the machine's TWDB URL**,
-  and the result visually matches Ted's sample. Also verify the machine-triggered
+  confirm the image renders at the chosen width, the QR **scans to the machine's
+  TWDB URL**, and the default (grayscale/475px) result visually matches Ted's
+  sample. Also verify a `color`-mode tag keeps the photo in color while the QR
+  still scans, a non-475 width renders at that width, and the machine-triggered
   file lands in the folder as a `skip` photo and is not uploaded on the next push.
 
 ## New dependency
