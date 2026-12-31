@@ -4,6 +4,8 @@ All notable changes to FigureShift, newest first.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-31
+
 - Same changes as 0.7.1, which never shipped: its Linux build failed on GitHub's new Ubuntu image.
 
 ## [0.7.1] - 2026-12-31
