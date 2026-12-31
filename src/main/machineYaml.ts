@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseDocument, Document, parse } from 'yaml';
 import type { Collection } from '@joelberger/twdb-client';
@@ -72,4 +72,11 @@ export function readTwdbYaml(dir: string): TwdbDoc {
 export function writeTwdbYaml(dir: string, state: TwdbDoc): void {
   const doc = new Document(state);
   writeFileSync(path.join(dir, TWDB), doc.toString());
+}
+
+// Forget this machine's TWDB link, so the next push creates a new gallery. The old file stays as
+// machine.twdb.yaml.bak, in case the user needs the ids it held.
+export function resetTwdbYaml(dir: string): void {
+  const file = path.join(dir, TWDB);
+  if (existsSync(file)) renameSync(file, `${file}.bak`);
 }

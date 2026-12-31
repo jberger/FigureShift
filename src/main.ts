@@ -8,8 +8,8 @@ import { resizeSmokeTest } from './main/resizeSmokeTest';
 import { getBrands, getCreateModels } from './main/brands';
 import { scanLibrary } from './main/scan';
 import { reconcileMachineDir } from './main/rescan';
-import { readMachineYaml, writeMachineYaml, readTwdbYaml, type MachineDoc } from './main/machineYaml';
-import { pushMachine } from './main/push';
+import { readMachineYaml, writeMachineYaml, readTwdbYaml, resetTwdbYaml, type MachineDoc } from './main/machineYaml';
+import { NotYourGalleryError, pushMachine } from './main/push';
 import { editedFilename } from './main/editFiles';
 import { getLibraryRoot, setLibraryRoot, getQrTagSettings } from './main/settings';
 import { buildPrefill, blankInputs, resolveQrTagDefaults } from './main/qrTag/prefill';
@@ -147,8 +147,18 @@ ipcMain.handle('machine:push', async (event, absPath: string) => {
     client = current;
     return { ok: true as const, ...result };
   } catch (err) {
+    if (err instanceof NotYourGalleryError) return { ok: false as const, notYours: true, message: err.message };
     return { ok: false as const, message: err instanceof Error ? err.message : String(err) };
   }
+});
+
+// Forget a machine's TWDB link (the "Reset TWDB link" button), so the next push creates a new gallery.
+ipcMain.handle('machine:resetTwdb', (_event, absPath: string) => {
+  const abs = path.resolve(absPath);
+  const ok = scannedRoot && (abs === scannedRoot || abs.startsWith(scannedRoot + path.sep));
+  if (!ok) return { ok: false as const, message: 'Outside the library.' };
+  resetTwdbYaml(abs);
+  return { ok: true as const };
 });
 
 ipcMain.handle('app:openExternal', (_event, url: string) => shell.openExternal(url));

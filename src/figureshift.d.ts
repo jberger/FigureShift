@@ -39,7 +39,9 @@ declare global {
         reordered?: boolean;
         url?: string;
         message?: string;
+        notYours?: boolean; // the saved gallery is not the user's: offer "Reset TWDB link"
       }>;
+      resetTwdb: (absPath: string) => Promise<{ ok: boolean; message?: string }>;
       openExternal: (url: string) => Promise<void>;
       onPushProgress: (cb: (p: PushProgress) => void) => () => void;
       qrTagPrefill: (

@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
-  readMachineYaml, writeMachineYaml, readTwdbYaml, writeTwdbYaml, type MachineDoc,
+  readMachineYaml, writeMachineYaml, readTwdbYaml, writeTwdbYaml, resetTwdbYaml, type MachineDoc,
 } from './machineYaml';
 
 function tmp() { return mkdtempSync(path.join(tmpdir(), 'fs-yaml-')); }
@@ -40,5 +40,14 @@ describe('machineYaml', () => {
     expect(readTwdbYaml(dir)).toEqual({ photos: {} });
     writeTwdbYaml(dir, { twdbUrl: 'x.123.typewriter', galleryId: '123', photos: {}, lastPushedAt: '2026-06-25' });
     expect(readTwdbYaml(dir).galleryId).toBe('123');
+  });
+
+  it('resetTwdbYaml clears the TWDB link, keeping the old file as a .bak', () => {
+    const dir = tmp();
+    writeTwdbYaml(dir, { twdbUrl: 'x.29694.typewriter', galleryId: '29694', photos: {} });
+    resetTwdbYaml(dir);
+    expect(readTwdbYaml(dir)).toEqual({ photos: {} });
+    expect(readFileSync(path.join(dir, 'machine.twdb.yaml.bak'), 'utf8')).toMatch(/29694/);
+    resetTwdbYaml(dir); // nothing to reset is fine
   });
 });

@@ -27,6 +27,10 @@ export function ReviewScreen({ machines: initial, onHelp }: { machines: ScannedM
     setMachines((ms) => ms.map((m, j) => (j === i ? { ...m, status: 'onTwdb' } : m)));
   }
 
+  function markNew(i: number) {
+    setMachines((ms) => ms.map((m, j) => (j === i ? { ...m, status: 'new' } : m)));
+  }
+
   const readyCount = machines.filter((m) => m.status === 'new' && m.machine.ready).length;
 
   async function pushAllReady() {
@@ -71,6 +75,7 @@ export function ReviewScreen({ machines: initial, onHelp }: { machines: ScannedM
         brands={brands}
         onSaved={onSaved}
         onPushed={() => markPushed(selected)}
+        onReset={() => markNew(selected)}
       />
     </div>
   );

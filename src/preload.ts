@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('figureshift', {
   saveMachine: (absPath: string, doc: unknown) => ipcRenderer.invoke('machine:save', absPath, doc),
   rescan: (absPath: string) => ipcRenderer.invoke('machine:rescan', absPath),
   push: (absPath: string) => ipcRenderer.invoke('machine:push', absPath),
+  resetTwdb: (absPath: string) => ipcRenderer.invoke('machine:resetTwdb', absPath),
   onPushProgress: (cb: (p: { phase: string; current?: number; total?: number }) => void) => {
     const h = (_e: unknown, p: { phase: string; current?: number; total?: number }) => cb(p);
     ipcRenderer.on('push:progress', h);

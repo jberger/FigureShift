@@ -14,6 +14,17 @@ import { type PushProgress } from './pushProgress';
 
 export class PushValidationError extends Error {}
 
+// The saved gallery id is not one of the user's galleries on TWDB. Ids saved before twdb-client
+// caught expired sessions can point at someone else's gallery, so never update one of those.
+export class NotYourGalleryError extends Error {
+  constructor(readonly galleryId: string) {
+    super(
+      `Gallery ${galleryId} isn't one of your galleries on TWDB, so FigureShift won't change it. ` +
+        'This machine\'s saved TWDB link is probably wrong. Reset it to create a new gallery.',
+    );
+  }
+}
+
 export interface PushResult {
   created: boolean;
   photosUploaded: number;
@@ -98,6 +109,7 @@ export async function pushMachine(
     url = state.twdbUrl as string;
     galleryId = state.galleryId ?? '';
     if (!galleryId) throw new Error(`No galleryId recorded for ${absPath}`);
+    if (!(await client.isMyMachine(galleryId))) throw new NotYourGalleryError(galleryId);
     // Re-send cover/type-sample images only when they changed (else TWDB keeps the existing ones).
     // Keep the stored url: a year/model edit changes the canonical slug, but it still resolves by id.
     await client.updateMachine(galleryId, {
