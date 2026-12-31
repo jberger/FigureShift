@@ -27,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14 # Apple Silicon (arm64)
+          - os: macos-15 # Apple Silicon (arm64). macos-14 is retired ("not supported").
             artifact: figureshift-mac-arm64
           - os: macos-15-intel # Intel (x64) — last x86_64 Actions image, available until Aug 2027
             artifact: figureshift-mac-x64
