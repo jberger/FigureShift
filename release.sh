@@ -13,6 +13,7 @@ Usage:
   ./release.sh --patch [--watch]        bump the latest tag's patch  (vX.Y.Z -> vX.Y.(Z+1))
   ./release.sh --minor [--watch]        bump minor                   (-> vX.(Y+1).0)
   ./release.sh --major [--watch]        bump major                   (-> v(X+1).0.0)
+  ./release.sh ... --skip-build-check     release even if the latest practice build is not green
   ./release.sh [vX.Y.Z] --no-tag [--watch]
                                         resume: tag/commit already exist; just (re)push
                                         (omit the version to resume the latest tag)
@@ -22,9 +23,13 @@ Flags:
   --watch                  after pushing, wait for the release build (gh run watch).
   --major | --minor | --patch
                            compute the next version from the latest vX.Y.Z tag (no version arg).
+  --skip-build-check       don't require a green practice build (build.yml) on main before tagging.
   --no-tag                 don't bump/commit/tag; resume an existing release (e.g. after a push
                            failed mid-run). Mutually exclusive with --major/--minor/--patch.
   -h, --help               show this help.
+
+Before tagging, the latest finished practice build (build.yml) on main must be green, so a broken
+runner or dependency stops the release before it makes a tag. Run one from the Actions tab if needed.
 
 Normal flow: set package.json version -> commit "Release vX.Y.Z" -> annotated tag -> push
 main + tag (triggers .github/workflows/release.yml -> a GitHub Release with installers attached).
@@ -34,12 +39,14 @@ EOF
 VERSION=""
 WATCH=0
 NOTAG=0
+SKIP_BUILD_CHECK=0
 BUMP="" # major | minor | patch
 
 for arg in "$@"; do
   case "$arg" in
     --watch) WATCH=1 ;;
     --no-tag) NOTAG=1 ;;
+    --skip-build-check) SKIP_BUILD_CHECK=1 ;;
     --major | --minor | --patch)
       [[ -n "$BUMP" ]] && { echo "error: pick only one of --major/--minor/--patch" >&2; exit 1; }
       BUMP="${arg#--}" ;;
@@ -93,6 +100,22 @@ fi
 
 branch="$(git rev-parse --abbrev-ref HEAD)"
 [[ "$branch" == "main" ]] || { echo "error: on branch '$branch', expected 'main'" >&2; exit 1; }
+
+# --- the latest practice build must be green (before any tag) ----------------
+if [[ "$NOTAG" != 1 && "$SKIP_BUILD_CHECK" != 1 ]]; then
+  command -v gh >/dev/null || { echo "error: the practice-build check needs 'gh' on PATH (or --skip-build-check)" >&2; exit 1; }
+  last="$(gh run list --workflow=build.yml --branch main --status completed --limit 1 \
+    --json conclusion,headSha,url --jq '.[0] // empty | "\(.conclusion) \(.headSha) \(.url)"')"
+  read -r conclusion sha url <<<"$last"
+  if [[ "$conclusion" != "success" ]]; then
+    echo "error: the latest practice build on main is '${conclusion:-missing}': ${url:-none yet}" >&2
+    echo "       fix it (or run one from the Actions tab), or pass --skip-build-check" >&2
+    exit 1
+  fi
+  echo "==> latest practice build is green (${sha:0:7})"
+  [[ "$sha" == "$(git rev-parse HEAD)" ]] \
+    || echo "    note: it built an older commit; changes since then have not been through it"
+fi
 
 if [[ "$NOTAG" == 1 ]]; then
   # --- resume: tag/commit already exist; just (re)push (idempotent) ----------
