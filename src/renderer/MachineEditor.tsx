@@ -25,17 +25,20 @@ export function MachineEditor({
   brands,
   onSaved,
   onPushed,
+  onReset,
 }: {
   machine: ScannedMachine;
   brands: string[];
   onSaved: (doc: MachineDoc) => void;
   onPushed: () => void;
+  onReset: () => void; // the machine's TWDB link was cleared: it is new again
 }) {
   const [doc, setDoc] = useState<MachineDoc>(machine.machine);
   const [models, setModels] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [pushMsg, setPushMsg] = useState('');
   const [pushedUrl, setPushedUrl] = useState('');
+  const [notYours, setNotYours] = useState(false);
   const [progress, setProgress] = useState<PushProgress | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -48,6 +51,7 @@ export function MachineEditor({
     setDoc(machine.machine);
     setPushMsg('');
     setPushedUrl('');
+    setNotYours(false);
     setEditing(null);
     setRescanMsg('');
     setAddedFiles([]);
@@ -157,6 +161,7 @@ export function MachineEditor({
 
   async function push() {
     setPushMsg('');
+    setNotYours(false);
     await window.figureshift.saveMachine(machine.absPath, doc);
     onSaved(doc);
     setProgress({ phase: 'metadata' });
@@ -174,7 +179,19 @@ export function MachineEditor({
       onPushed();
     } else {
       setPushMsg(`Push failed: ${res.message ?? 'unknown error'}`);
+      setNotYours(Boolean(res.notYours));
     }
+  }
+
+  async function resetTwdbLink() {
+    const res = await window.figureshift.resetTwdb(machine.absPath);
+    if (!res.ok) {
+      setPushMsg(`Push failed: ${res.message ?? 'could not reset the TWDB link'}`);
+      return;
+    }
+    setNotYours(false);
+    setPushMsg('TWDB link reset. Push again to create a new gallery for this machine.');
+    onReset();
   }
 
   return (
@@ -346,6 +363,11 @@ export function MachineEditor({
             {machine.status === 'onTwdb' ? 'Update on TWDB' : 'Push to TWDB'}
           </button>
           {gaps.length > 0 && <span className="needs">Needs: {gaps.join(', ')}</span>}
+          {notYours && (
+            <button className="btn btn-secondary" onClick={resetTwdbLink}>
+              Reset TWDB link
+            </button>
+          )}
           {pushedUrl && (
             <button className="btn btn-secondary" onClick={() => window.figureshift.openExternal(pushedUrl)}>
               View on TWDB ↗
