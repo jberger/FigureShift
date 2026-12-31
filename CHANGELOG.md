@@ -4,6 +4,8 @@ All notable changes to FigureShift, newest first.
 
 ## [Unreleased]
 
+- Same changes as 0.7.1, which never shipped: its Linux build failed on GitHub's new Ubuntu image.
+
 ## [0.7.1] - 2026-12-31
 
 - Fix: pushing after FigureShift had been open a while could report success while creating nothing, and save a link to someone else's gallery. TWDB had ended the login session. FigureShift now logs in again with your saved password and retries, or asks you to log in.
