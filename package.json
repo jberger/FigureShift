@@ -49,7 +49,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource/roboto-condensed": "^5.2.8",
-    "@joelberger/twdb-client": "github:jberger/twdb-client#v0.6.0",
+    "@joelberger/twdb-client": "github:jberger/twdb-client#v0.9.0",
     "cropperjs": "^1.6.2",
     "electron-squirrel-startup": "^1.0.1",
     "qrcode": "^1.5.4",

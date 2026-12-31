@@ -4,6 +4,9 @@ All notable changes to FigureShift, newest first.
 
 ## [Unreleased]
 
+- Fix: pushing after FigureShift had been open a while could report success while creating nothing, and save a link to someone else's gallery. TWDB had ended the login session. FigureShift now logs in again with your saved password and retries, or asks you to log in.
+- FigureShift now checks that a machine's saved TWDB gallery is yours before updating it. If it isn't, it stops and offers **Reset TWDB link**, which clears the saved link (keeping a `machine.twdb.yaml.bak` copy) so the next push creates a new gallery.
+
 ## [0.7.0] - 2026-07-04
 
 - **Create QR Image**: generate a printable tag (photo, QR to the machine's TWDB page, and text) for any machine or standalone — pick the photo, edit the text, choose grayscale/color and width, then save it to the machine (never uploaded) or anywhere.
