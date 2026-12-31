@@ -1,0 +1,69 @@
+name: build
+
+# Test and build every installer, without publishing anything. release.yml calls this for a
+# release. It also runs on its own as a practice build: weekly, when the build inputs change on
+# main, and from the Actions tab ("Run workflow"). A broken runner image, a retired runner or a bad
+# dependency then shows up here, not on release day. release.sh checks the latest practice build
+# before it tags.
+#
+# Every runner label is pinned, never `-latest`, so an image only changes when this file does.
+# GitHub announces runner retirements, and warns in the job output weeks ahead.
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 14 * * 1' # Mondays, 14:00 UTC
+  push:
+    branches: [main]
+    paths:
+      - package-lock.json
+      - forge.config.ts
+      - .github/workflows/**
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.15.0 # 24.16.0 has an extract-zip regression that breaks packaging
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15 # Apple Silicon (arm64). macos-14 is retired ("not supported").
+            artifact: figureshift-mac-arm64
+          - os: macos-15-intel # Intel (x64) — last x86_64 Actions image, available until Aug 2027
+            artifact: figureshift-mac-x64
+          - os: windows-2025 # x64
+            artifact: figureshift-win-x64
+          # x64 Linux (.deb + .rpm). Not 26.04: its rpmbuild (4.20+) builds in a per-package
+          # folder that the Forge RPM maker does not expect ("cp: cannot stat usr/*").
+          - os: ubuntu-24.04
+            artifact: figureshift-linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.15.0
+          cache: npm
+      - run: npm ci
+      # The Ubuntu runner has dpkg/fakeroot (.deb) but not rpmbuild (.rpm).
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+      # Each runner builds its native arch (no cross-compile), so sharp's native closure stays correct.
+      - run: npm run make
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: out/make/**/*
+          if-no-files-found: error
+          retention-days: 7 # a release attaches them within the same run
