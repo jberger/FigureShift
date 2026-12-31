@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { TwdbClient } from '@joelberger/twdb-client';
+import { AuthError, TwdbClient } from '@joelberger/twdb-client';
 import {
   readMachineYaml,
   readTwdbYaml,
@@ -27,7 +27,7 @@ const DEFAULT_COLLECTION = 'My Collection' as const;
 
 const hashFile = (abs: string) => createHash('sha256').update(readFileSync(abs)).digest('hex');
 
-async function safeAddPhoto(
+export async function safeAddPhoto(
   client: TwdbClient,
   galleryId: string,
   abs: string,
@@ -37,6 +37,7 @@ async function safeAddPhoto(
     const r = await client.addPhoto(galleryId, abs, { description: caption });
     return r.photoId;
   } catch (err) {
+    if (err instanceof AuthError) throw err; // an expired session must stop the push
     console.warn('TWDB addPhoto failed', abs, String(err));
     return null;
   }

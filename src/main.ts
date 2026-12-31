@@ -3,7 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import started from 'electron-squirrel-startup';
 import { TwdbClient } from '@joelberger/twdb-client';
-import { attemptLogin } from './main/twdbAuth';
+import { attemptLogin, withSession } from './main/twdbAuth';
 import { resizeSmokeTest } from './main/resizeSmokeTest';
 import { getBrands, getCreateModels } from './main/brands';
 import { scanLibrary } from './main/scan';
@@ -71,6 +71,15 @@ ipcMain.handle('auth:autoLogin', async () => {
   return { ok: false, username: creds.username };
 });
 
+// Log in again from stored credentials after TWDB ends the session; null if there are none or the
+// login fails. The password never leaves main.
+async function relogin(): Promise<TwdbClient | null> {
+  const creds = loadCredentials();
+  if (!creds) return null;
+  const c = new TwdbClient();
+  return (await attemptLogin(creds.username, creds.password, () => c)).ok ? c : null;
+}
+
 ipcMain.handle('auth:logout', () => {
   client = null;
   clearCredentials();
@@ -132,8 +141,11 @@ ipcMain.handle('machine:rescan', (_event, absPath: string) => {
 ipcMain.handle('machine:push', async (event, absPath: string) => {
   if (!client) return { ok: false as const, message: 'Not logged in.' };
   try {
-    const res = await pushMachine(client, absPath, (p) => event.sender.send('push:progress', p));
-    return { ok: true as const, ...res };
+    const { result, client: current } = await withSession(client, relogin, (c) =>
+      pushMachine(c, absPath, (p) => event.sender.send('push:progress', p)),
+    );
+    client = current;
+    return { ok: true as const, ...result };
   } catch (err) {
     return { ok: false as const, message: err instanceof Error ? err.message : String(err) };
   }
