@@ -4,6 +4,21 @@ import 'cropperjs/dist/cropper.css';
 
 export type EditResult = { mode: 'overwrite' | 'new'; originalFile: string; newFile?: string };
 
+// Rotate, then fit the whole rotated image back inside the stage with the crop box around all of it.
+// In viewMode 1 the crop box sets the image's minimum size, so a plain rotate() can't shrink a
+// portrait image that turns landscape: it spills past the stage and the overflow can't be cropped.
+function rotateAndFit(cropper: Cropper, degrees: number) {
+  cropper.clear(); // drop the crop box, so it no longer holds the image at its old size
+  cropper.rotate(degrees);
+  const stage = cropper.getContainerData();
+  const { naturalWidth, naturalHeight } = cropper.getCanvasData(); // already the rotated size
+  const width = naturalWidth * Math.min(stage.width / naturalWidth, stage.height / naturalHeight);
+  const height = width * (naturalHeight / naturalWidth);
+  cropper.setCanvasData({ left: (stage.width - width) / 2, top: (stage.height - height) / 2, width });
+  cropper.crop();
+  cropper.setCropBoxData(cropper.getCanvasData());
+}
+
 export function PhotoEditorModal({
   dir,
   file,
@@ -93,10 +108,10 @@ export function PhotoEditorModal({
           {src && <img ref={imgRef} src={src} alt={file} style={{ display: 'block', maxWidth: '100%', maxHeight: '60vh' }} />}
         </div>
         <div className="crop-controls">
-          <button className="btn btn-secondary btn-sm" onClick={() => cropperRef.current?.rotate(-90)}>
+          <button className="btn btn-secondary btn-sm" onClick={() => cropperRef.current && rotateAndFit(cropperRef.current, -90)}>
             ⟲ Rotate left
           </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => cropperRef.current?.rotate(90)}>
+          <button className="btn btn-secondary btn-sm" onClick={() => cropperRef.current && rotateAndFit(cropperRef.current, 90)}>
             ⟳ Rotate right
           </button>
           <button className="btn btn-secondary btn-sm" onClick={() => cropperRef.current?.zoom(0.1)}>
