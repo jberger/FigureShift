@@ -4,6 +4,8 @@ All notable changes to FigureShift, newest first.
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-31
+
 - Fix: in the photo editor, rotating a photo could push part of it outside the editor, where you couldn't crop to it. Each rotate now fits the whole photo in view, with the crop box around all of it.
 
 ## [0.7.2] - 2026-12-31
